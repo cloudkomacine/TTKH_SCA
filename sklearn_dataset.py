@@ -4,7 +4,7 @@ from sklearn.decomposition import PCA
 import matplotlib.pyplot as plt
 
 iris = datasets.load_iris()
-## code chạy được với load_iris, load_iris, load_digit, load_breast_cancer(do phù hợp số chiều)
+## code chạy được với load_wine, load_iris, load_digit, load_breast_cancer(do phù hợp số chiều)
 
 dataset = iris.data
 type = iris.target
