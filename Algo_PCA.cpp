@@ -10,10 +10,11 @@ using namespace std;
 
 ///////////////////////////////
 const int N = 10;
-const int M = 4;
+const int M = N;
 const int K = 2;
 // (ma trận nxm -> ma trận nxk)
-
+// để đơn giản hóa việc tính toán độ phức tạp,
+// giả định N = M
 
 
 ///////////////////////////////
@@ -41,7 +42,6 @@ void printMatrix(const Matrix& Y, const string& name) {
 
 
 
-
 ///////////////////////////////
 Matrix multiply(const Matrix& A, const Matrix& B) {
     int rows = A.size();
@@ -60,6 +60,7 @@ Matrix multiply(const Matrix& A, const Matrix& B) {
 
     return matrixAns;
 }
+// O(N^2 * K)
 // nhân 2 ma trận
 
 
@@ -83,6 +84,7 @@ Matrix generateMatrix() {
     }
     return matrixAns;
 }
+// O(N^2)
 
 Matrix scaleData(const Matrix& X, vector<double>& mean, vector<double>& stdDev) {
     // X là ma trận đầu vào, mean[j] là trung bình cột j,
@@ -123,6 +125,7 @@ Matrix scaleData(const Matrix& X, vector<double>& mean, vector<double>& stdDev) 
     }
     return Z;
 }
+// O(N^2)
 
 double columnDotProduct(const Matrix& B, int p, int q) {
     double sum = 0.0;
@@ -133,6 +136,7 @@ double columnDotProduct(const Matrix& B, int p, int q) {
 
     return sum;
 }
+// O(N)
 // tính tích vô hướng 2 cột p và q của ma trận
 
 /*
@@ -298,6 +302,7 @@ void jacobiSVD(const Matrix& Z, Matrix& U, vector<double>& S,Matrix& V) {
     }
     // tính U cho vui
 }
+// O(MAX_SWEEPS * N^3). MAX_SWEEPS = const => O(N^3) 
 
 Matrix selectComponents(const Matrix& V) {
     Matrix W(M, vector<double>(K));
@@ -310,6 +315,7 @@ Matrix selectComponents(const Matrix& V) {
 
     return W;
 }
+// O(N * K)
 // tạo ra ma trận W chưa k cột đầu tiên chứa mang phương sai
 // lớn nhất của V
 
@@ -317,7 +323,7 @@ Matrix selectComponents(const Matrix& V) {
 Matrix reduceDimension(const Matrix& Z, const Matrix& W) {
     return multiply(Z, W);
 }
-// trả về ma trạn kết quả Y = Z * W
+// trả về ma trận kết quả Y = Z * W
 
 void retainedData(const vector<double>& S) {
     double total = 0.0;
@@ -335,6 +341,7 @@ void retainedData(const vector<double>& S) {
 
     cout << retained * 100 << "%" << endline;
 }
+// O(N)
 
 void initiate() {
 
