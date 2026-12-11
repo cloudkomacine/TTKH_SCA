@@ -170,14 +170,15 @@ double calculateTau(double alpha, double beta, double gamma) {
     
     double tau = 0;
     if (zeta < 0) {
-        tau = 0;
-        return 0;
+        tau = -1;
     }
-    tau = 1;
+    else {
+        tau = 1;
+    }
 
 
-    tau *= 1 / ((zeta) + sqrt(1 + zeta * zeta));
-    // tau = sign() / ((zeta) + sqrt(1 + zeta * zeta));
+    tau *= 1 / (abs(zeta) + sqrt(1 + zeta * zeta));
+    // tau = sign() / (abs(zeta) + sqrt(1 + zeta * zeta));
     return tau;
 }
 
