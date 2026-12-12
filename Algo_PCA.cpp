@@ -13,8 +13,6 @@ const int N = 10;
 const int M = N;
 const int K = 2;
 // (ma trận nxm -> ma trận nxk)
-// để đơn giản hóa việc tính toán độ phức tạp,
-// giả định N = M
 
 
 ///////////////////////////////
@@ -30,9 +28,9 @@ using Matrix = vector<vector<double>>;
 
 
 
-void printMatrix(const Matrix& Y, const string& name) {
+void printMatrix(const Matrix& Z, const string& name) {
     cout << "Ma trận " << name << endline;
-    for (vector <double> row : Y) {
+    for (vector <double> row : Z) {
         for (double x : row) {
             cout << x << " ";
         }
@@ -86,15 +84,15 @@ Matrix generateMatrix() {
 }
 // O(N^2)
 
-Matrix scaleData(const Matrix& X, vector<double>& mean, vector<double>& stdDev) {
-    // X là ma trận đầu vào, mean[j] là trung bình cột j,
-    // stDev[j] là độ lệch chuẩn cột j
+Matrix scaleData(const Matrix& Q, vector<double>& mean, vector<double>& stdDev) {
+    // Q là ma trận dữ liệu gốc, mean[j] là trung bình cột j,
+    // stdDev[j] là độ lệch chuẩn cột j
     mean.assign(M, 0.0);
     stdDev.assign(M, 0.0);
 
     for (int j = 0; j <= M - 1; j++) {
         for (int i = 0; i <= N - 1; i++) {
-            mean[j] += X[i][j];
+            mean[j] += Q[i][j];
         }
 
         mean[j] /= N;
@@ -103,7 +101,7 @@ Matrix scaleData(const Matrix& X, vector<double>& mean, vector<double>& stdDev) 
     for (int j = 0; j <= M - 1; j++) {
         double sum = 0.0;
         for (int i = 0; i <= N - 1; i++) {
-            double d = X[i][j] - mean[j];
+            double d = Q[i][j] - mean[j];
             sum += d * d;
         }
 
@@ -112,18 +110,18 @@ Matrix scaleData(const Matrix& X, vector<double>& mean, vector<double>& stdDev) 
     // tính vector độ lệch chuẩn
 
 
-    Matrix Z(N, vector<double>(M, 0.0));
+    Matrix P(N, vector<double>(M, 0.0));
     for (int i = 0; i <= N - 1; i++) {
         for (int j = 0; j <= M - 1; j++) {
             if (stdDev[j] > EPS) {
-                Z[i][j] = (X[i][j] - mean[j]) / stdDev[j];
+                P[i][j] = (Q[i][j] - mean[j]) / stdDev[j];
             } else {
-                Z[i][j] = 0.0;
+                P[i][j] = 0.0;
             }
             // if else cái này để không bị 1 / 0 (đã bug)
         }
     }
-    return Z;
+    return P;
 }
 // O(N^2)
 
@@ -141,8 +139,8 @@ double columnDotProduct(const Matrix& B, int p, int q) {
 
 /*
 giải thích về thuật one sided jacobi:
-- ta muốn svd 1 ma trận Z nào đó thành dạng Z = * sigma * V_T
-- ban đầu khởi tạo 1 ma trận B = Z, 1 ma trận V = I => B = Z * V
+- ta muốn svd 1 ma trận P nào đó thành dạng P = U * Sigma * V_T
+- ban đầu khởi tạo 1 ma trận B = P, 1 ma trận V = I => B = P * V
 - lúc này ta sẽ cố gắng biến B thành ma trận trực giao bằng cách
 thực hiện nhiều lần việc nhân 2 cột p, q được xác định là chưa 
 trực giao của chúng với 1 ma trận kích thước 2x2(nói cách khác
@@ -150,7 +148,7 @@ là cố co giá trị tích vô hướng của chúng về xấp xỉ 0 (do sai
 của số thực nên sẽ đưa về < epsilon)
 - khi các cột p, q của B được nhân với ma trận 2x2 kể trên,
 ta cũng nhân ma trận V với ma trận 2x2 này để duy trì đẳng thức
-B = Z * V
+B = P * V
 - đến đây, ta đã tìm được ma trận V trong svd. tiếp theo, ta có thể
 tiếp tục tìm U và sigma bằng việc tính toán với vector B khá đơn giản
 với uj = bj / sigma_j, với sigma_j = độ dài cột bj (c/m:
@@ -186,8 +184,8 @@ double calculateTau(double alpha, double beta, double gamma) {
     return tau;
 }
 
-void jacobiSVD(const Matrix& Z, Matrix& U, vector<double>& S,Matrix& V) {
-    Matrix B = Z;
+void jacobiSVD(const Matrix& P, Matrix& U, vector<double>& S,Matrix& V) {
+    Matrix B = P;
 
     V.assign(M, vector<double>(M, 0.0));
     for (int i = 0; i <= M - 1; i++) {
@@ -241,7 +239,7 @@ void jacobiSVD(const Matrix& Z, Matrix& U, vector<double>& S,Matrix& V) {
         }
         // cố gắng dừng sớm (hoặc phí độ phức tạp để kiểm tra)
     }
-    // lúc này, B = Z * V với B và V là 2 ma trận trực giao.
+    // lúc này, B = P * V với B và V là 2 ma trận trực giao.
     // dễ dàng biến đổi B = U * sigma
     // U: uj = bj / sigma_j (1 <= j <= M)
     // sigma (ký hiệu tổng sigma): ma trận đường chéo với các
@@ -305,25 +303,25 @@ void jacobiSVD(const Matrix& Z, Matrix& U, vector<double>& S,Matrix& V) {
 // O(MAX_SWEEPS * N^3). MAX_SWEEPS = const => O(N^3) 
 
 Matrix selectComponents(const Matrix& V) {
-    Matrix W(M, vector<double>(K));
+    Matrix V_K(M, vector<double>(K));
 
     for (int i = 0; i < M; i++) {
         for (int j = 0; j < K; j++) {
-            W[i][j] = V[i][j];
+            V_K[i][j] = V[i][j];
         }
     }
 
-    return W;
+    return V_K;
 }
 // O(N * K)
-// tạo ra ma trận W chưa k cột đầu tiên chứa mang phương sai
-// lớn nhất của V
+// tạo ra ma trận V_K chứa k cột đầu tiên của V
+// (k vector kỳ dị phải ứng với phương sai lớn nhất)
 
 
-Matrix reduceDimension(const Matrix& Z, const Matrix& W) {
-    return multiply(Z, W);
+Matrix reduceDimension(const Matrix& P, const Matrix& V_K) {
+    return multiply(P, V_K);
 }
-// trả về ma trận kết quả Y = Z * W
+// trả về ma trận kết quả Z = P * V_K
 
 void retainedData(const vector<double>& S) {
     double total = 0.0;
@@ -348,32 +346,32 @@ void initiate() {
 }
 
 void solve() {
-    Matrix A = generateMatrix(); // sinh input
+    Matrix Q = generateMatrix(); // sinh ma trận dữ liệu gốc Q
 
 
     vector<double> mean, stdDev;
-    Matrix Z = scaleData(A, mean, stdDev); // tạo ma trận hiệp phương sai
-    // và gtrị trung bình cột, phương sai cột
+    Matrix P = scaleData(Q, mean, stdDev); // chuẩn hóa Q thành P
+    // đồng thời tính giá trị trung bình cột, độ lệch chuẩn cột
 
 
     Matrix U, V;
     vector<double> S;
-    // khởi tạo U, S, V để tính one-sided jacobi tìm svd từ B = Z * V
+    // khởi tạo U, S, V để tính one-sided jacobi tìm svd từ B = P * V
     // khởi tạo vector<double> S cho tiết kiệm vì không cần dùng dạng
     // ma trận của S
-    jacobiSVD(Z, U, S, V);
+    jacobiSVD(P, U, S, V);
 
 
-    Matrix W = selectComponents(V);
+    Matrix V_K = selectComponents(V);
     // chọn ra k vector đầu tiên của V
 
-    Matrix Y = reduceDimension(Z, W);
-    // chiếu ma trận Z lên k vector cột đầu tiên của V
-    // => kết quả là ma trận giảm chiều Y
+    Matrix Z = reduceDimension(P, V_K);
+    // chiếu ma trận P lên k vector cột đầu tiên của V
+    // => kết quả là ma trận giảm chiều Z = P * V_K
 
 
 
-    printMatrix(Y, "kết quả");
+    printMatrix(Z, "kết quả");
     retainedData(S);
 }
 
